@@ -1,0 +1,70 @@
+# =====================================================================
+# GrandLandShopDiscovery Configuration
+# Players must discover (mine, craft, loot, or obtain) these endgame &
+# progression items at least once before buying more in /shop!
+# (Selling to /sellgui and trading on /flea are never blocked!)
+# Edit anytime and run /discovery reload to apply live.
+# =====================================================================
+
+# Announce in chat + play chime when a player unlocks a gated item for the first time
+announce-unlocks: true
+
+# Endgame & Progression Materials gated in /shop until discovered
+gated-materials:
+  # Nether & Fortress
+  - BLAZE_ROD
+  - BLAZE_POWDER
+  - GHAST_TEAR
+  - MAGMA_CREAM
+  - NETHER_WART
+  - WITHER_SKELETON_SKULL
+  - ANCIENT_DEBRIS
+  - NETHERITE_SCRAP
+  - NETHERITE_INGOT
+  - NETHERITE_BLOCK
+  - NETHERITE_UPGRADE_SMITHING_TEMPLATE
+  - LODESTONE
+  - RESPAWN_ANCHOR
+  - CRYING_OBSIDIAN
+
+  # Wither & Raid Bosses
+  - NETHER_STAR
+  - BEACON
+  - TOTEM_OF_UNDYING
+
+  # The End
+  - ENDER_PEARL
+  - ENDER_EYE
+  - CHORUS_FRUIT
+  - POPPED_CHORUS_FRUIT
+  - END_STONE
+  - END_STONE_BRICKS
+  - END_ROD
+  - PURPUR_BLOCK
+  - SHULKER_SHELL
+  - SHULKER_BOX
+  - ELYTRA
+  - DRAGON_BREATH
+  - DRAGON_HEAD
+  - END_CRYSTAL
+
+  # Deep Dark, Ocean Monuments & Trial Chambers
+  - ECHO_SHARD
+  - RECOVERY_COMPASS
+  - SCULK_SHRIEKER
+  - SCULK_SENSOR
+  - CALIBRATED_SCULK_SENSOR
+  - HEART_OF_THE_SEA
+  - CONDUIT
+  - NAUTILUS_SHELL
+  - SPONGE
+  - WET_SPONGE
+  - PRISMARINE_SHARD
+  - PRISMARINE_CRYSTALS
+  - TRIDENT
+  - BREEZE_ROD
+  - WIND_CHARGE
+  - HEAVY_CORE
+  - MACE
+  - TRIAL_KEY
+  - OMINOUS_TRIAL_KEY

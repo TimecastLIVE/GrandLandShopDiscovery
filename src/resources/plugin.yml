@@ -1,0 +1,24 @@
+name: GrandLandShopDiscovery
+version: 1.1.0
+main: com.grandland.shopdiscovery.GrandLandShopDiscoveryPlugin
+api-version: '1.21'
+softdepend:
+  - EconomyShopGUI
+  - EconomyShopGUI-Premium
+description: Survival discovery gating for endgame and progression items in EconomyShopGUI /shop
+author: GrandLand
+commands:
+  discovery:
+    description: View your discovered endgame /shop items or manage discovery settings
+    usage: /discovery [list|reload|unlock <player> <material|all>]
+    aliases: [codex, shopdiscovery, unlocked]
+permissions:
+  grandlandshopdiscovery.use:
+    description: View your own Shop Discovery progress
+    default: true
+  grandlandshopdiscovery.bypass:
+    description: Bypass Shop Discovery locks when buying in /shop
+    default: false
+  grandlandshopdiscovery.admin:
+    description: Reload config and unlock items for players
+    default: op
