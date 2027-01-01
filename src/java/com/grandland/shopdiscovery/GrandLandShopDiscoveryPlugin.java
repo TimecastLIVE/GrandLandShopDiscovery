@@ -2,7 +2,9 @@ package com.grandland.shopdiscovery;
 
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
+import org.bukkit.Chunk;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.Statistic;
 import org.bukkit.World;
@@ -23,6 +25,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.inventory.CraftItemEvent;
@@ -32,6 +35,8 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.world.LootGenerateEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataContainer;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
@@ -52,6 +57,7 @@ import java.util.UUID;
 public final class GrandLandShopDiscoveryPlugin extends JavaPlugin implements Listener, TabCompleter {
 
     private File dataFile;
+    private NamespacedKey placedBlocksKey;
     private boolean announceUnlocks;
     private final Set<Material> gatedMaterials = EnumSet.noneOf(Material.class);
     private final Map<UUID, Set<Material>> discoveredByPlayer = new HashMap<>();
@@ -69,6 +75,7 @@ public final class GrandLandShopDiscoveryPlugin extends JavaPlugin implements Li
     public void onEnable() {
         saveDefaultConfig();
         this.dataFile = new File(getDataFolder(), "discovered.yml");
+        this.placedBlocksKey = new NamespacedKey(this, "placed_gated_blocks");
         loadSettings();
         loadData();
 
@@ -258,11 +265,78 @@ public final class GrandLandShopDiscoveryPlugin extends JavaPlugin implements Li
         }, 20L);
     }
 
+    private static int packChunkLocalPos(Block b) {
+        return ((b.getY() + 2048) << 8) | ((b.getX() & 15) << 4) | (b.getZ() & 15);
+    }
+
+    private boolean isTrackablePlacedBlock(Block b) {
+        if (gatedMaterials.contains(b.getType())) return true;
+        for (ItemStack drop : b.getDrops()) {
+            if (drop != null && gatedMaterials.contains(drop.getType())) return true;
+        }
+        return false;
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBlockPlace(BlockPlaceEvent event) {
+        Block b = event.getBlockPlaced();
+        if (!isTrackablePlacedBlock(b)) return;
+        Chunk chunk = b.getChunk();
+        PersistentDataContainer pdc = chunk.getPersistentDataContainer();
+        int packed = packChunkLocalPos(b);
+        int[] existing = pdc.get(placedBlocksKey, PersistentDataType.INTEGER_ARRAY);
+        if (existing == null || existing.length == 0) {
+            pdc.set(placedBlocksKey, PersistentDataType.INTEGER_ARRAY, new int[]{ packed });
+            return;
+        }
+        for (int v : existing) {
+            if (v == packed) return;
+        }
+        if (existing.length >= 4096) {
+            int[] trimmed = new int[4096];
+            System.arraycopy(existing, existing.length - 4095, trimmed, 0, 4095);
+            trimmed[4095] = packed;
+            pdc.set(placedBlocksKey, PersistentDataType.INTEGER_ARRAY, trimmed);
+        } else {
+            int[] next = Arrays.copyOf(existing, existing.length + 1);
+            next[existing.length] = packed;
+            pdc.set(placedBlocksKey, PersistentDataType.INTEGER_ARRAY, next);
+        }
+    }
+
+    private boolean consumePlacedBlockFlag(Block b) {
+        Chunk chunk = b.getChunk();
+        PersistentDataContainer pdc = chunk.getPersistentDataContainer();
+        int[] existing = pdc.get(placedBlocksKey, PersistentDataType.INTEGER_ARRAY);
+        if (existing == null || existing.length == 0) return false;
+        int packed = packChunkLocalPos(b);
+        int idx = -1;
+        for (int i = 0; i < existing.length; i++) {
+            if (existing[i] == packed) {
+                idx = i;
+                break;
+            }
+        }
+        if (idx < 0) return false;
+        if (existing.length == 1) {
+            pdc.remove(placedBlocksKey);
+        } else {
+            int[] next = new int[existing.length - 1];
+            if (idx > 0) System.arraycopy(existing, 0, next, 0, idx);
+            if (idx < existing.length - 1) System.arraycopy(existing, idx + 1, next, idx, existing.length - idx - 1);
+            pdc.set(placedBlocksKey, PersistentDataType.INTEGER_ARRAY, next);
+        }
+        return true;
+    }
+
     // 1. Mining / Breaking natural blocks (Ancient Debris, End Stone, Sculk, Sponge, Nether Wart, etc.)
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBlockBreak(BlockBreakEvent event) {
-        Player p = event.getPlayer();
         Block b = event.getBlock();
+        if (consumePlacedBlockFlag(b)) {
+            return; // Player-placed block — never count toward earned discovery!
+        }
+        Player p = event.getPlayer();
         recordDiscovery(p, b.getType(), true);
         for (ItemStack drop : b.getDrops(p.getInventory().getItemInMainHand(), p)) {
             if (drop != null) recordDiscovery(p, drop.getType(), true);
